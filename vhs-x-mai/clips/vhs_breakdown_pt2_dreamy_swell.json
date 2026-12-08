@@ -1,0 +1,211 @@
+{
+  "id": "vhs_breakdown_pt2_dreamy_swell",
+  "order": 3,
+  "title": "Breakdown Pt 2 \u2192 Chorus 3 (Dreamy \u00b7 Subtle Mai Swell)",
+  "subtitle": "Dreamy preset (0.90\u00d7 \u00b7 34% / 3.4 s warm hall reverb). Mai opens tucked at \u22126.0 dB under VHS and swells subtly from halfway through Verse 2 (\u201cSi j'avais su\u2026\u201d) up to +1.5 dB at the Chorus 3 drop.",
+  "featured": true,
+  "tags": [
+    "Dreamy",
+    "0.90\u00d7 Slowed",
+    "34% Reverb",
+    "Mai \u22126\u2192+1.5 dB"
+  ],
+  "createdAt": "2026-12-08T17:08:06Z",
+  "durationSec": 95.25,
+  "lufs": -14.3,
+  "truePeakDb": -4.3,
+  "audio": {
+    "wav": "VHS_x_Mai_BreakdownPt2_to_Chorus3_Dreamy_Swell.wav",
+    "mp3": "VHS_x_Mai_BreakdownPt2_to_Chorus3_Dreamy_Swell.mp3"
+  },
+  "gainAutomation": {
+    "targetDeck": "B",
+    "preGainDb": -6.0,
+    "dropGainDb": 1.5,
+    "swellStartDrySec": 5.12,
+    "swellStartRenderedSec": 5.68,
+    "dropDrySec": 9.71,
+    "dropRenderedSec": 10.79,
+    "curve": "raised-cosine (u^1.2)"
+  },
+  "sources": {
+    "A": {
+      "label": "Mattyeux \u2014 VHS (Breakdown Pt 2 \u2192 End)",
+      "shortLabel": "VHS \u00b7 Breakdown Pt 2 \u2192 End",
+      "sectionRange": "B61 pickup \u2192 B85 (2:17.41 \u2192 3:14.26)",
+      "file": "VHS_BreakdownPt2_to_End_Gb_104.5bpm_srcA.wav",
+      "durationSec": 56.85,
+      "baseBpm": 104.5,
+      "semitones": -2.0,
+      "keyLabel": "Gb maj / Ebm (2B)",
+      "cues": [
+        {
+          "label": "Breakdown Pt 2",
+          "time": 0.0,
+          "color": "#38bdf8"
+        },
+        {
+          "label": "Halfway (B63)",
+          "time": 5.12,
+          "color": "#a78bfa"
+        },
+        {
+          "label": "Outro Hook (B65)",
+          "time": 9.71,
+          "color": "#ff3d8b"
+        },
+        {
+          "label": "Mix-Out (B73)",
+          "time": 28.08,
+          "color": "#22c55e"
+        }
+      ]
+    },
+    "B": {
+      "label": "VIDEOCLUB \u2014 Mai (Subtle Swell Riser \u2192 Fade)",
+      "shortLabel": "Mai \u00b7 Swell Riser \u2192 Fade",
+      "sectionRange": "B57 pickup (\u22127.5\u21920 dB swell) \u2192 B92 (2:08.29 \u2192 3:31.49)",
+      "file": "Mai_BridgeRiser_Swell_to_Fade_Gb_104.5bpm_srcB.wav",
+      "durationSec": 83.2,
+      "baseBpm": 104.5,
+      "semitones": 1.0,
+      "keyLabel": "Gb maj / Ebm (2B)",
+      "cues": [
+        {
+          "label": "Tucked Riser (B57)",
+          "time": 0.0,
+          "color": "#38bdf8"
+        },
+        {
+          "label": "Swell Start (B59)",
+          "time": 5.12,
+          "color": "#a78bfa"
+        },
+        {
+          "label": "Chorus 3 (B61)",
+          "time": 9.71,
+          "color": "#ff5d5d"
+        },
+        {
+          "label": "Finale (B73)",
+          "time": 37.27,
+          "color": "#ff3d8b"
+        },
+        {
+          "label": "Fade (B85)",
+          "time": 64.83,
+          "color": "#22c55e"
+        }
+      ]
+    }
+  },
+  "markers": [
+    {
+      "label": "Start (Breakdown Pt 2 \u00b7 Mai \u22126 dB)",
+      "time": 0.0,
+      "color": "#38bdf8"
+    },
+    {
+      "label": "Mai Swell Start (B63 \u00b7 Si j'avais su\u2026)",
+      "time": 5.69,
+      "color": "#a78bfa"
+    },
+    {
+      "label": "Drop (Outro Hook \u00d7 Chorus 3 \u00b7 Mai +1.5 dB)",
+      "time": 10.79,
+      "color": "#ff3d8b"
+    },
+    {
+      "label": "Mai Finale (VHS fading)",
+      "time": 41.41,
+      "color": "#ff8a3d"
+    },
+    {
+      "label": "VHS Ends",
+      "time": 63.17,
+      "color": "#2de2e6"
+    },
+    {
+      "label": "Mai Vocal Fade",
+      "time": 72.03,
+      "color": "#22c55e"
+    }
+  ],
+  "sourceMarkers": [
+    {
+      "label": "Start (Breakdown Pt 2 \u00b7 Mai \u22126 dB)",
+      "time": 0.0,
+      "color": "#38bdf8"
+    },
+    {
+      "label": "Mai Swell Start (B63 \u00b7 Si j'avais su\u2026)",
+      "time": 5.12,
+      "color": "#a78bfa"
+    },
+    {
+      "label": "Drop (Outro Hook \u00d7 Chorus 3 \u00b7 Mai +1.5 dB)",
+      "time": 9.71,
+      "color": "#ff3d8b"
+    },
+    {
+      "label": "Mai Finale (VHS fading)",
+      "time": 37.27,
+      "color": "#ff8a3d"
+    },
+    {
+      "label": "VHS Ends",
+      "time": 56.85,
+      "color": "#2de2e6"
+    },
+    {
+      "label": "Mai Vocal Fade",
+      "time": 64.83,
+      "color": "#22c55e"
+    }
+  ],
+  "deckState": {
+    "masterBpm": 104.5,
+    "masterSpeed": 0.9,
+    "masterReverbMix": 0.34,
+    "masterReverbDecay": 3.4,
+    "masterReverbTone": 0.45,
+    "crossfader": 0.5,
+    "xfadeCurve": "equal-power",
+    "trimEndSec": 83.2017,
+    "fadeOutSec": 3.5,
+    "A": {
+      "variantId": "a_gb_1045",
+      "cueSec": 137.4146,
+      "cueLabel": "Breakdown Pt 2 (B61)",
+      "entryDelay": 0.0,
+      "gainDb": 0.0,
+      "eqLow": 0.0,
+      "eqMid": 0.0,
+      "eqHigh": 0.0,
+      "killLow": false,
+      "killMid": false,
+      "killHigh": false,
+      "filterPos": 0.0,
+      "filterQ": 2.2,
+      "reverbSend": 0.0,
+      "pan": 0.0
+    },
+    "B": {
+      "variantId": "b_gb_1045",
+      "cueSec": 128.2854,
+      "cueLabel": "Bridge Riser (B57 \u00b7 Swell)",
+      "entryDelay": 0.0,
+      "gainDb": 1.5,
+      "eqLow": 0.0,
+      "eqMid": 0.0,
+      "eqHigh": 0.0,
+      "killLow": false,
+      "killMid": false,
+      "killHigh": false,
+      "filterPos": 0.0,
+      "filterQ": 2.2,
+      "reverbSend": 0.0,
+      "pan": 0.0
+    }
+  }
+}

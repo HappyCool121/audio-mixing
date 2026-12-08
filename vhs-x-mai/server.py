@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lightweight local FastAPI server for the VHS × Mai Dual-Deck Web Audio Mixer."""
+"""Lightweight local FastAPI server for the VHS × Mai Multi-Tab Web Audio Mixer Studio."""
 
 import json
 import os
@@ -28,6 +28,8 @@ STEMS_DIR.mkdir(parents=True, exist_ok=True)
 CLIPS_DIR.mkdir(parents=True, exist_ok=True)
 
 CLIP_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,79}$")
+SLOT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
+SLICE_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,140}\.wav$")
 MAX_CLIP_AUDIO_BYTES = 220 * 1024 * 1024  # 220 MB cap for uncompressed WAV uploads
 
 SOURCES_DIR = BASE_DIR / "audio" / "sources"
@@ -137,6 +139,7 @@ def build_variant_registry() -> tuple[dict[str, Path], dict[str, list[dict]]]:
                 scale = orig_bpm / bpm
                 decks_variants[deck].append({
                     "id": vid,
+                    "trackKey": deck,
                     "label": label,
                     "group": group,
                     "url": f"/api/audio/{vid}",
@@ -154,6 +157,7 @@ def build_variant_registry() -> tuple[dict[str, Path], dict[str, list[dict]]]:
             file_map[orig_id] = meta["src"]
             decks_variants[deck].append({
                 "id": orig_id,
+                "trackKey": deck,
                 "label": f"Original ({meta['origKey']} · {orig_bpm:.0f} BPM)",
                 "group": "Original",
                 "url": f"/api/audio/{orig_id}",
@@ -172,6 +176,7 @@ def build_variant_registry() -> tuple[dict[str, Path], dict[str, list[dict]]]:
             if meta_json.exists():
                 try:
                     info = json.loads(meta_json.read_text())
+                    info.setdefault("trackKey", deck)
                     vid = info["id"]
                     file_map[vid] = p
                     decks_variants[deck].append(info)
@@ -185,6 +190,7 @@ def build_variant_registry() -> tuple[dict[str, Path], dict[str, list[dict]]]:
             if meta_json.exists():
                 try:
                     info = json.loads(meta_json.read_text())
+                    info.setdefault("trackKey", deck)
                     vid = info["id"]
                     file_map[vid] = p
                     decks_variants[deck].append(info)
@@ -194,7 +200,7 @@ def build_variant_registry() -> tuple[dict[str, Path], dict[str, list[dict]]]:
     return file_map, decks_variants
 
 
-app = FastAPI(title="VHS × Mai Local Mixer")
+app = FastAPI(title="VHS × Mai Multi-Tab Mixer")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -207,15 +213,30 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 stem_jobs: dict[str, dict] = {}
 
 
+def _resolve_catalog_track(deck_or_track: Optional[str], source_variant_id: Optional[str]) -> str:
+    """Resolve underlying catalog track ('A' = VHS, 'B' = Mai) for arbitrary N-deck slots."""
+    if source_variant_id:
+        low = source_variant_id.lower()
+        if low.startswith(("a_", "custom_a_", "stem_a_")) or "vhs" in low:
+            return "A"
+        if low.startswith(("b_", "custom_b_", "stem_b_")) or "mai" in low:
+            return "B"
+    if deck_or_track and deck_or_track.upper() in ("A", "B"):
+        return deck_or_track.upper()
+    return "A"
+
+
 class PitchShiftRequest(BaseModel):
-    deck: str = Field(..., pattern="^[AB]$")
+    deck: Optional[str] = None
+    track_key: Optional[str] = Field(None, pattern="^[AB]$")
     semitones: float = Field(..., ge=-12.0, le=12.0)
     target_bpm: Optional[float] = Field(None, ge=70.0, le=150.0)
     source_variant_id: Optional[str] = None
 
 
 class StemSeparateRequest(BaseModel):
-    deck: str = Field(..., pattern="^[AB]$")
+    deck: Optional[str] = None
+    track_key: Optional[str] = Field(None, pattern="^[AB]$")
     source_variant_id: Optional[str] = None
 
 
@@ -227,6 +248,21 @@ def index():
 @app.get("/api/manifest")
 def get_manifest():
     _, decks_variants = build_variant_registry()
+    deck_entries = {
+        deck: {
+            "deck": deck,
+            "trackKey": deck,
+            "title": DECK_META[deck]["title"],
+            "artist": DECK_META[deck]["artist"],
+            "origBpm": DECK_META[deck]["origBpm"],
+            "origKey": DECK_META[deck]["origKey"],
+            "origLufs": DECK_META[deck]["origLufs"],
+            "origTruePeak": DECK_META[deck]["origTruePeak"],
+            "variants": decks_variants[deck],
+            "defaultVariantId": decks_variants[deck][0]["id"] if decks_variants[deck] else None,
+        }
+        for deck in ("A", "B")
+    }
     return {
         "defaultMasterBpm": 104.5,
         "tools": {
@@ -234,20 +270,8 @@ def get_manifest():
             "ffmpeg": Path(FFMPEG_BIN).exists(),
             "uvx": Path(UVX_BIN).exists(),
         },
-        "decks": {
-            deck: {
-                "deck": deck,
-                "title": DECK_META[deck]["title"],
-                "artist": DECK_META[deck]["artist"],
-                "origBpm": DECK_META[deck]["origBpm"],
-                "origKey": DECK_META[deck]["origKey"],
-                "origLufs": DECK_META[deck]["origLufs"],
-                "origTruePeak": DECK_META[deck]["origTruePeak"],
-                "variants": decks_variants[deck],
-                "defaultVariantId": decks_variants[deck][0]["id"] if decks_variants[deck] else None,
-            }
-            for deck in ("A", "B")
-        },
+        "decks": deck_entries,
+        "library": [deck_entries["A"], deck_entries["B"]],
         "stemJobs": stem_jobs,
     }
 
@@ -267,7 +291,7 @@ def pitch_shift(req: PitchShiftRequest):
     if not Path(RUBBERBAND_BIN).exists():
         raise HTTPException(status_code=500, detail="rubberband CLI not found")
 
-    deck = req.deck
+    deck = _resolve_catalog_track(req.track_key or req.deck, req.source_variant_id)
     meta = DECK_META[deck]
     file_map, decks_variants = build_variant_registry()
 
@@ -337,6 +361,7 @@ def pitch_shift(req: PitchShiftRequest):
         key_lbl = shifted_key_label(deck, total_st)
         variant_info = {
             "id": vid,
+            "trackKey": deck,
             "label": f"{prefix_lbl}Key-Shift {total_st:+.1f} st ({key_lbl.split(' ')[0]} maj · {target_bpm:.1f} BPM)",
             "group": "Custom Rubberband Key-Shift",
             "url": f"/api/audio/{vid}",
@@ -392,6 +417,7 @@ def _run_demucs_worker(job_key: str, deck: str, src_path: Path, base_bpm: float,
                 )
                 info = {
                     "id": vid,
+                    "trackKey": deck,
                     "label": f"Stem: {nice_name} ({key_lbl.split(' ')[0]} maj · {base_bpm:.1f} BPM)",
                     "group": "Separated Stems (Demucs)",
                     "stemType": stem_type,
@@ -413,7 +439,7 @@ def _run_demucs_worker(job_key: str, deck: str, src_path: Path, base_bpm: float,
 
 @app.post("/api/separate-stems")
 def separate_stems(req: StemSeparateRequest):
-    deck = req.deck
+    deck = _resolve_catalog_track(req.track_key or req.deck, req.source_variant_id)
     file_map, decks_variants = build_variant_registry()
     vid = req.source_variant_id or (decks_variants[deck][0]["id"] if decks_variants[deck] else None)
     if not vid or vid not in file_map:
@@ -438,7 +464,7 @@ def get_stem_status():
     return {"stemJobs": stem_jobs}
 
 
-# ==================== SHORT MIXES & CLIPS API ====================
+# ==================== SHORT MIXES, SAVED TABS & CLIPS API ====================
 
 
 class CreateClipRequest(BaseModel):
@@ -446,7 +472,23 @@ class CreateClipRequest(BaseModel):
     subtitle: str = Field("", max_length=320)
     tags: list[str] = Field(default_factory=list)
     markers: list[dict[str, Any]] = Field(default_factory=list)
-    deckState: dict[str, Any]
+    deckState: Optional[dict[str, Any]] = None
+    schemaVersion: int = Field(2, ge=1, le=10)
+    masterState: Optional[dict[str, Any]] = None
+    decks: Optional[list[dict[str, Any]]] = None
+    durationSec: Optional[float] = Field(None, ge=0.0, le=1200.0)
+    sources: Optional[dict[str, Any]] = None
+
+
+class UpdateClipRequest(BaseModel):
+    title: Optional[str] = Field(None, min_length=1, max_length=120)
+    subtitle: Optional[str] = Field(None, max_length=320)
+    tags: Optional[list[str]] = None
+    markers: Optional[list[dict[str, Any]]] = None
+    deckState: Optional[dict[str, Any]] = None
+    schemaVersion: Optional[int] = Field(None, ge=1, le=10)
+    masterState: Optional[dict[str, Any]] = None
+    decks: Optional[list[dict[str, Any]]] = None
     durationSec: Optional[float] = Field(None, ge=0.0, le=1200.0)
     sources: Optional[dict[str, Any]] = None
 
@@ -455,6 +497,22 @@ def _validate_clip_id(clip_id: str) -> str:
     if not CLIP_ID_RE.match(clip_id):
         raise HTTPException(status_code=400, detail="Invalid clip ID")
     return clip_id
+
+
+def _validate_slot_id(slot_id: str) -> str:
+    if not SLOT_ID_RE.match(slot_id):
+        raise HTTPException(status_code=400, detail="Invalid slice slot ID")
+    return slot_id
+
+
+def _resolve_slice_path(fname: Optional[str]) -> Optional[Path]:
+    if not fname or not isinstance(fname, str):
+        return None
+    safe_name = Path(fname).name
+    if not SLICE_NAME_RE.match(safe_name):
+        return None
+    path = CLIPS_DIR / safe_name
+    return path if path.exists() and path.is_file() else None
 
 
 def _slugify_clip_title(title: str) -> str:
@@ -512,13 +570,31 @@ def _serialize_clip(meta: dict[str, Any]) -> dict[str, Any]:
             s_meta["sizeBytes"] = s_path.stat().st_size
             sources_out[dk] = s_meta
 
-    return {
+    decks_out = None
+    if isinstance(meta.get("decks"), list):
+        decks_out = []
+        for dk_entry in meta["decks"]:
+            if not isinstance(dk_entry, dict):
+                continue
+            item = dict(dk_entry)
+            s_file = item.get("sliceFile")
+            s_path = _resolve_slice_path(s_file)
+            if s_path:
+                item["sliceFile"] = s_path.name
+                item["sliceUrl"] = f"/api/clips/{cid}/slice/{s_path.name}"
+                item["sliceSizeBytes"] = s_path.stat().st_size
+            decks_out.append(item)
+
+    result = {
         **meta,
         "audioUrls": audio_urls,
         "wavSizeBytes": wav_path.stat().st_size if wav_path else None,
         "mp3SizeBytes": mp3_path.stat().st_size if mp3_path else None,
         "sources": sources_out or None,
     }
+    if decks_out is not None:
+        result["decks"] = decks_out
+    return result
 
 
 def _analyze_wav_metrics(wav_path: Path) -> tuple[float, Optional[float], Optional[float]]:
@@ -568,24 +644,125 @@ def list_clips():
 @app.post("/api/clips")
 def create_clip(req: CreateClipRequest):
     cid = _slugify_clip_title(req.title)
-    meta = {
+    now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    meta: dict[str, Any] = {
         "id": cid,
+        "schemaVersion": req.schemaVersion,
         "title": req.title.strip(),
         "subtitle": req.subtitle.strip(),
         "featured": False,
-        "tags": [str(t).strip() for t in req.tags if str(t).strip()][:8],
-        "createdAt": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "tags": [str(t).strip() for t in req.tags if str(t).strip()][:10],
+        "createdAt": now_iso,
+        "updatedAt": now_iso,
         "durationSec": round(req.durationSec, 2) if req.durationSec is not None else None,
         "lufs": None,
         "truePeakDb": None,
         "audio": {},
-        "markers": req.markers[:12],
-        "deckState": req.deckState,
+        "markers": req.markers[:16],
     }
+    if req.deckState is not None:
+        meta["deckState"] = req.deckState
+    if req.masterState is not None:
+        meta["masterState"] = req.masterState
+    if req.decks is not None:
+        meta["decks"] = req.decks[:16]
     if req.sources:
         meta["sources"] = req.sources
     (CLIPS_DIR / f"{cid}.json").write_text(json.dumps(meta, indent=2) + "\n")
     return {"clip": _serialize_clip(meta)}
+
+
+@app.put("/api/clips/{clip_id}")
+def update_clip(clip_id: str, req: UpdateClipRequest):
+    cid = _validate_clip_id(clip_id)
+    json_path = CLIPS_DIR / f"{cid}.json"
+    if not json_path.exists():
+        raise HTTPException(status_code=404, detail=f"Clip '{cid}' not found")
+    meta = json.loads(json_path.read_text())
+    if req.title is not None:
+        meta["title"] = req.title.strip()
+    if req.subtitle is not None:
+        meta["subtitle"] = req.subtitle.strip()
+    if req.tags is not None:
+        meta["tags"] = [str(t).strip() for t in req.tags if str(t).strip()][:10]
+    if req.markers is not None:
+        meta["markers"] = req.markers[:16]
+    if req.schemaVersion is not None:
+        meta["schemaVersion"] = req.schemaVersion
+    if req.deckState is not None:
+        meta["deckState"] = req.deckState
+    if req.masterState is not None:
+        meta["masterState"] = req.masterState
+    if req.decks is not None:
+        meta["decks"] = req.decks[:16]
+    if req.durationSec is not None:
+        meta["durationSec"] = round(req.durationSec, 2)
+    if req.sources is not None:
+        meta["sources"] = req.sources
+    meta["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    json_path.write_text(json.dumps(meta, indent=2) + "\n")
+    return {"clip": _serialize_clip(meta)}
+
+
+@app.post("/api/clips/{clip_id}/slice/{slot_id}")
+async def upload_clip_slice(clip_id: str, slot_id: str, request: Request):
+    cid = _validate_clip_id(clip_id)
+    sid = _validate_slot_id(slot_id)
+    json_path = CLIPS_DIR / f"{cid}.json"
+    if not json_path.exists():
+        raise HTTPException(status_code=404, detail=f"Clip '{cid}' not found")
+
+    raw = await request.body()
+    if not raw or len(raw) < 44:
+        raise HTTPException(status_code=400, detail="Empty or invalid WAV slice payload")
+    if len(raw) > MAX_CLIP_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="WAV slice exceeds 220 MB limit")
+    if raw[:4] != b"RIFF" or raw[8:12] != b"WAVE":
+        raise HTTPException(status_code=400, detail="Slice payload must be a valid RIFF/WAVE file")
+
+    fname = f"{cid}_{sid}.wav"
+    out_path = CLIPS_DIR / fname
+    out_path.write_bytes(raw)
+
+    meta = json.loads(json_path.read_text())
+    if isinstance(meta.get("decks"), list):
+        for dk in meta["decks"]:
+            if isinstance(dk, dict) and (dk.get("slotId") == sid or dk.get("uid") == sid):
+                dk["sliceFile"] = fname
+                break
+    json_path.write_text(json.dumps(meta, indent=2) + "\n")
+    return {
+        "sliceFile": fname,
+        "sliceUrl": f"/api/clips/{cid}/slice/{fname}",
+        "sizeBytes": out_path.stat().st_size,
+    }
+
+
+@app.get("/api/clips/{clip_id}/slice/{filename}")
+def get_clip_slice(clip_id: str, filename: str, download: bool = Query(False)):
+    cid = _validate_clip_id(clip_id)
+    safe_name = Path(filename).name
+    if safe_name != filename or not SLICE_NAME_RE.match(safe_name):
+        raise HTTPException(status_code=400, detail="Invalid slice filename")
+    json_path = CLIPS_DIR / f"{cid}.json"
+    if not json_path.exists():
+        raise HTTPException(status_code=404, detail=f"Clip '{cid}' not found")
+    meta = json.loads(json_path.read_text())
+    referenced: set[str] = set()
+    for dk in meta.get("decks") or []:
+        if isinstance(dk, dict) and isinstance(dk.get("sliceFile"), str):
+            referenced.add(Path(dk["sliceFile"]).name)
+    for src in (meta.get("sources") or {}).values():
+        if isinstance(src, dict) and isinstance(src.get("file"), str):
+            referenced.add(Path(src["file"]).name)
+    if safe_name not in referenced:
+        raise HTTPException(status_code=404, detail="Slice file not referenced by clip")
+    path = CLIPS_DIR / safe_name
+    if not path.exists() or not path.is_file():
+        raise HTTPException(status_code=404, detail="Slice file missing on disk")
+    if download:
+        return FileResponse(path, media_type="audio/wav", filename=path.name)
+    return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "public, max-age=3600"})
 
 
 @app.post("/api/clips/{clip_id}/audio")
@@ -700,6 +877,9 @@ def delete_clip(clip_id: str):
             for s in (om.get("sources") or {}).values():
                 if isinstance(s, dict) and isinstance(s.get("file"), str):
                     other_refs.add(Path(s["file"]).name)
+            for dk in om.get("decks") or []:
+                if isinstance(dk, dict) and isinstance(dk.get("sliceFile"), str):
+                    other_refs.add(Path(dk["sliceFile"]).name)
         except Exception:
             pass
 
@@ -717,6 +897,14 @@ def delete_clip(clip_id: str):
                 p.unlink()
             except OSError:
                 pass
+    for dk_entry in meta.get("decks") or []:
+        if isinstance(dk_entry, dict):
+            p = _resolve_slice_path(dk_entry.get("sliceFile"))
+            if p and p.parent == CLIPS_DIR and p.name not in other_refs:
+                try:
+                    p.unlink()
+                except OSError:
+                    pass
     json_path.unlink(missing_ok=True)
     return {"deleted": cid}
 
@@ -725,5 +913,5 @@ if __name__ == "__main__":
     import uvicorn
 
     port = int(os.environ.get("MIXER_PORT", "8765"))
-    print(f"\n  VHS x Mai Dual-Deck Mixer -> http://127.0.0.1:{port}\n", flush=True)
+    print(f"\n  VHS x Mai Multi-Tab Mixer -> http://127.0.0.1:{port}\n", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="info")

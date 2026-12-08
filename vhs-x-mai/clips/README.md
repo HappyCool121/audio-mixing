@@ -58,6 +58,7 @@ The clip exploits an exact 12-bar symmetry in both tracks' arrangements at `104.
 cd vhs-x-mai
 ../.venv/bin/python render_clip.py             # Clip 1: Full Breakdown -> Chorus 3 (1:41, dry 1.00x)
 ../.venv/bin/python render_clip_pt2_slowed.py  # Clip 2: Breakdown Pt 2 -> Chorus 3 (1:35, 0.90x Slowed + 50% Reverb)
+../.venv/bin/python render_clip_pt2_dreamy.py  # Clip 3: Breakdown Pt 2 -> Chorus 3 (1:35, Dreamy + Subtle Mai Swell)
 ```
 
 ---
@@ -97,3 +98,25 @@ cd vhs-x-mai
 Open **http://127.0.0.1:8765** and scroll to **Short Mixes & Clips**:
 - Use the inline **Source Clips · Live Tweak Mixer** right below the clip to play `SRC A` & `SRC B` in sync, solo/mute either slice, toggle `LOW` kill (`250 Hz`), nudge `±20 ms`, adjust Gain, or click **Save Tweaked Clip** to render a new `.wav` + `.mp3` card.
 - Click **Load Trimmed Slices into Decks** to send just these two trimmed WAV slices to the main Deck A & Deck B for full 3-band EQ, DJ filter, Space Reverb, or Demucs vocal/instrumental stem splitting.
+
+---
+
+# Clip 3: Breakdown Pt 2 → Chorus 3 (`Dreamy · Subtle Mai Swell`)
+
+**Mix Type:** Dreamy Tape-Varispeed Slowed + Warm Synthwave Hall Reverb (`0.90×`, `34%` rev, `3.4 s` decay) with Dynamic Pre-Drop Mai Gain Swell
+
+## Saved Files
+- **`VHS_x_Mai_BreakdownPt2_to_Chorus3_Dreamy_Swell.wav`** — Lossless 48 kHz / 16-bit stereo master (`1:35.25`, `18.3 MB`, `-14.31 LUFS`, `-4.34 dBTP` true peak)
+- **`VHS_x_Mai_BreakdownPt2_to_Chorus3_Dreamy_Swell.mp3`** — Portable 320 kbps stereo MP3 (`3.8 MB`)
+- **`vhs_breakdown_pt2_dreamy_swell.json`** — Clip metadata (`order: 3`), `0.90×` rendered milestones, `1.00×` dry source milestones, and pre-dialed `Dreamy` mixer recipe
+- **Dry `1.00×` Source Slices (for live tweaking in a Mixer Tab):**
+  - **`VHS_BreakdownPt2_to_End_Gb_104.5bpm_srcA.wav`** — Reused Deck A (*VHS*) slice (`0:56.85`, `0.0 dB` steady)
+  - **`Mai_BridgeRiser_Swell_to_Fade_Gb_104.5bpm_srcB.wav`** — Deck B (*Mai*) slice (`1:23.20`) with the relative `−7.5 dB → 0.0 dB` pre-drop swell baked in (pairs with `deckState.B.gainDb = +1.5 dB` for `−6.0 → +1.5 dB` live playback)
+
+## Mixing Logic (`../render_clip_pt2_dreamy.py`)
+1. **Same Clean Breakdown Pt 2 Boundaries:** Opens on the `0:17.85` breath right before *"Comme ma vie en 2018…"* (`VHS 2:17.41` / `Mai 2:08.29`) through Mai's stripped vocal fade (`B92`).
+2. **Subtle Pre-Drop Mai Gain Envelope (`−6.0 dB → +1.5 dB`):**
+   - **Bars 1–2 (`0:00.0 – 0:05.69` @ `0.90×`):** Mai sits tucked at `−6.0 dB` (`−7.7` to `−9.6 dB` effective below VHS) so Mattyeux leads cleanly.
+   - **Bars 3–4 (`0:05.69 – 0:10.79` @ `0.90×`, starting halfway through Breakdown Verse 2 at *"Si j'avais su à ce temps-là…"*):** Gentle back-loaded raised-cosine ramp (`u^1.2`) swells Mai from `−6.0 dB` to `+1.5 dB`, letting the final *"hmm hmm hmm"* rise organically to `~−3.1 dB` below VHS without overtaking VHS before Beat 1.
+   - **Drop Onward (`0:10.79+` @ `0.90×`):** Locks smoothly at `+1.5 dB` for **Outro Hook × Chorus 3**, Finale (`0:41.41`), and solo Mai fade (`1:12.03`).
+3. **Exact `Dreamy` Preset:** `0.90×` polyphase `10/9` varispeed (`94.05 BPM`, `−1.82 st`), `34%` warm hall reverb (`3.4 s` decay, `Warm` `0.45` tone = `180 Hz` HPF + `3.79 kHz` LPF, `2.8 s` tail pad), mastered to `-14.0 LUFS` target / `-1.0 dBTP` soft-clip ceiling.
