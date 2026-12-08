@@ -1,0 +1,99 @@
+1
+00:00:00,080 --> 00:00:01,680
+[section:1][theme:black] comme ma vie en 2018
+
+2
+00:00:01,680 --> 00:00:03,020
+[section:1][theme:black] y'avait l'amour et les j'hésite
+
+3
+00:00:03,020 --> 00:00:04,350
+[section:1][theme:black] y'avait nos cœurs puis la musique
+
+4
+00:00:04,350 --> 00:00:05,470
+[section:1][theme:black] j'étais troublant t'étais mystique
+
+5
+00:00:05,720 --> 00:00:07,220
+[section:2][theme:black] si j'avais su à ce temps-là
+
+6
+00:00:07,220 --> 00:00:08,350
+[section:2][theme:black] j'y aurais jamais cru
+
+7
+00:00:08,350 --> 00:00:09,520
+[section:2][theme:black] qu'j'entendrais plus ta voix
+
+8
+00:00:09,520 --> 00:00:10,500
+[section:2][theme:black] qu'on deviendrait deux inconnus
+
+9
+00:00:10,750 --> 00:00:14,450
+[section:3][theme:white] pourrions nous revenir sur cette histoire
+
+10
+00:00:14,700 --> 00:00:15,950
+[section:4][theme:black] on deviendrait deux inconnus
+
+11
+00:00:16,150 --> 00:00:18,450
+[section:5][theme:white] oui c'est bon j'avoue
+
+12
+00:00:18,450 --> 00:00:21,100
+[section:5][theme:white] j'aurais dû te croire
+
+13
+00:00:21,350 --> 00:00:25,550
+[section:6][theme:white] pourrions nous revenir sur cette histoire
+
+14
+00:00:25,550 --> 00:00:30,850
+[section:6][theme:white] oui c'est bon j'avoue j'aurais dû te croire
+
+15
+00:00:31,100 --> 00:00:35,300
+[section:7][theme:white] et pourrions nous revenir sur cette histoire
+
+16
+00:00:35,750 --> 00:00:38,400
+[section:7][theme:white] c'est bon j'avoue
+
+17
+00:00:38,950 --> 00:00:40,900
+[section:7][theme:white] j'aurais dû te croire
+
+18
+00:00:41,150 --> 00:00:43,550
+[section:8][theme:white] je veux plus écouter je veux pas me poser de questions
+
+19
+00:00:43,550 --> 00:00:45,800
+[section:8][theme:white] la nuit dans les soirées je continuerai à faire le con
+
+20
+00:00:46,050 --> 00:00:48,350
+[section:9][theme:white] je veux pas demander je veux plus donner raison
+
+21
+00:00:48,350 --> 00:00:51,200
+[section:9][theme:white] traitez nous de révoltés on en écrira des chansons
+
+22
+00:00:51,450 --> 00:00:53,950
+[section:10][theme:white] je veux plus écouter je veux pas me poser de questions
+
+23
+00:00:53,950 --> 00:00:56,100
+[section:10][theme:white] la nuit dans les soirées je continuerai à faire le con
+
+24
+00:00:56,350 --> 00:00:58,450
+[section:11][theme:white] je veux pas demander je veux plus donner raison
+
+25
+00:00:58,450 --> 00:01:02,100
+[section:11][theme:white] traitez nous de révoltés on en écrira des chansons

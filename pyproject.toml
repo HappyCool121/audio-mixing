@@ -1,0 +1,17 @@
+[project]
+name = "audio-mixing"
+version = "0.1.0"
+description = "Personal local audio mixing workspace with yt-dlp, Rubber Band R3, Python DSP, and dual-deck Web Audio mixer."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "librosa>=0.10",
+    "numpy>=2.0",
+    "pillow>=11.0",
+    "pydantic>=2.0",
+    "pyloudnorm>=0.1.1",
+    "scipy>=1.14",
+    "soundfile>=0.12",
+    "uvicorn>=0.32",
+    "yt-dlp[default]>=2026.12.6",
+]

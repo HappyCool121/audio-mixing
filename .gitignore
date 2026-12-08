@@ -1,0 +1,19 @@
+# Python & virtual environment
+.venv/
+__pycache__/
+*.py[cod]
+
+# OS & logs
+.DS_Store
+*.log
+
+# Downloaded / rendered audio & video binaries (keep repo lightweight & copyright-clean)
+downloads/
+vhs-x-mai/audio/
+*.wav
+*.mp3
+*.mp4
+*.m4a
+*.webm
+*.ogg
+*.flac

@@ -1,0 +1,150 @@
+{
+  "id": "vhs_breakdown_x_mai_chorus3",
+  "order": 1,
+  "title": "Breakdown \u2192 Outro Hook \u00d7 Chorus 3",
+  "subtitle": "VHS Breakdown (B53) + Mai Organ Bridge (B49) build 12 bars into a beat-locked Outro Hook \u00d7 Chorus 3 drop; VHS fades naturally while Mai plays out through Finale & Fade.",
+  "featured": true,
+  "tags": [
+    "Gb maj",
+    "104.5 BPM",
+    "Equal-Power",
+    "12-bar drop lock"
+  ],
+  "createdAt": "2026-12-08T10:10:25Z",
+  "durationSec": 101.05,
+  "lufs": -14.3,
+  "truePeakDb": -4.3,
+  "audio": {
+    "wav": "VHS_x_Mai_Breakdown_to_Chorus3_Gb_104.5bpm.wav",
+    "mp3": "VHS_x_Mai_Breakdown_to_Chorus3_Gb_104.5bpm.mp3"
+  },
+  "sources": {
+    "A": {
+      "label": "Mattyeux \u2014 VHS (Breakdown \u2192 End)",
+      "shortLabel": "VHS \u00b7 Breakdown \u2192 End",
+      "sectionRange": "B53 \u2192 B85 (1:59.56 \u2192 3:14.26)",
+      "file": "VHS_Breakdown_to_End_Gb_104.5bpm_srcA.wav",
+      "durationSec": 74.7,
+      "baseBpm": 104.5,
+      "semitones": -2.0,
+      "keyLabel": "Gb maj / Ebm (2B)",
+      "cues": [
+        {
+          "label": "Breakdown (B53)",
+          "time": 0.0,
+          "color": "#38bdf8"
+        },
+        {
+          "label": "Outro Hook (B65)",
+          "time": 27.56,
+          "color": "#ff3d8b"
+        },
+        {
+          "label": "Mix-Out (B73)",
+          "time": 45.933,
+          "color": "#22c55e"
+        }
+      ]
+    },
+    "B": {
+      "label": "VIDEOCLUB \u2014 Mai (Organ Bridge \u2192 Fade)",
+      "shortLabel": "Mai \u00b7 Organ Bridge \u2192 Fade",
+      "sectionRange": "B49 \u2192 B92 (1:50.44 \u2192 3:31.49)",
+      "file": "Mai_OrganBridge_to_Fade_Gb_104.5bpm_srcB.wav",
+      "durationSec": 101.05,
+      "baseBpm": 104.5,
+      "semitones": 1.0,
+      "keyLabel": "Gb maj / Ebm (2B)",
+      "cues": [
+        {
+          "label": "Organ Bridge (B49)",
+          "time": 0.0,
+          "color": "#a78bfa"
+        },
+        {
+          "label": "Chorus 3 (B61)",
+          "time": 27.56,
+          "color": "#ff5d5d"
+        },
+        {
+          "label": "Finale (B73)",
+          "time": 55.12,
+          "color": "#ff3d8b"
+        },
+        {
+          "label": "Fade (B85)",
+          "time": 82.68,
+          "color": "#22c55e"
+        }
+      ]
+    }
+  },
+  "markers": [
+    {
+      "label": "Start (Breakdown + Bridge)",
+      "time": 0.0,
+      "color": "#38bdf8"
+    },
+    {
+      "label": "Drop (Outro Hook \u00d7 Chorus 3)",
+      "time": 27.56,
+      "color": "#ff3d8b"
+    },
+    {
+      "label": "Mai Finale (VHS fading)",
+      "time": 55.12,
+      "color": "#ff8a3d"
+    },
+    {
+      "label": "VHS Ends",
+      "time": 74.7,
+      "color": "#2de2e6"
+    },
+    {
+      "label": "Mai Vocal Fade",
+      "time": 82.68,
+      "color": "#22c55e"
+    }
+  ],
+  "deckState": {
+    "masterBpm": 104.5,
+    "crossfader": 0.5,
+    "xfadeCurve": "equal-power",
+    "trimEndSec": 101.0517,
+    "fadeOutSec": 3.5,
+    "A": {
+      "variantId": "a_gb_1045",
+      "cueSec": 119.5646,
+      "cueLabel": "Breakdown (B53)",
+      "entryDelay": 0.0,
+      "gainDb": 0.0,
+      "eqLow": 0.0,
+      "eqMid": 0.0,
+      "eqHigh": 0.0,
+      "killLow": false,
+      "killMid": false,
+      "killHigh": false,
+      "filterPos": 0.0,
+      "filterQ": 2.2,
+      "reverbSend": 0.0,
+      "pan": 0.0
+    },
+    "B": {
+      "variantId": "b_gb_1045",
+      "cueSec": 110.4354,
+      "cueLabel": "Organ Bridge (B49)",
+      "entryDelay": 0.0,
+      "gainDb": 0.0,
+      "eqLow": 0.0,
+      "eqMid": 0.0,
+      "eqHigh": 0.0,
+      "killLow": false,
+      "killMid": false,
+      "killHigh": false,
+      "filterPos": 0.0,
+      "filterQ": 2.2,
+      "reverbSend": 0.0,
+      "pan": 0.0
+    }
+  }
+}

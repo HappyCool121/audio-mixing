@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VHS × Mai — Local Dual-Deck Synthwave Mixer</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER & MASTER TRANSPORT -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">VHS × MAI</div>
+        <div class="brand-sub">
+          <span class="brand-title">Dual-Deck Web Audio Console</span>
+          <span class="brand-meta" id="header-status">Initializing audio engine…</span>
+        </div>
+      </div>
+
+      <div class="master-transport">
+        <button id="btn-play-both" class="btn btn-primary btn-lg" title="Play / Pause Both (Space)">
+          <span class="icon">▶</span> <span class="label">Play Both</span>
+        </button>
+        <button id="btn-cue-both" class="btn btn-ghost" title="Return both decks to Cue">
+          ⏮ Cue Both
+        </button>
+      </div>
+
+      <div class="master-bpm-box">
+        <span class="micro-label">MASTER BPM</span>
+        <div class="bpm-controls">
+          <button id="btn-master-bpm-dec" class="btn btn-mini" title="-0.5 BPM">−</button>
+          <input id="input-master-bpm" type="number" step="0.1" min="70" max="150" value="104.5" class="num-input bpm-input" />
+          <button id="btn-master-bpm-inc" class="btn btn-mini" title="+0.5 BPM">+</button>
+          <button id="btn-sync-both" class="btn btn-accent" title="Sync both decks to Master BPM">SYNC BOTH</button>
+        </div>
+      </div>
+
+      <div class="capture-controls">
+        <button id="btn-record-live" class="btn btn-rec" title="Record live performance via MediaRecorder">
+          <span class="rec-dot"></span>
+          <span id="record-label">Record Live</span>
+        </button>
+        <button id="btn-export-wav" class="btn btn-export" title="Render lossless stereo 48kHz WAV via OfflineAudioContext">
+          ⬇ Export WAV
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN CONSOLE -->
+    <main class="console-grid">
+      <!-- ==================== DECK A ==================== -->
+      <section class="deck deck-a" id="deck-A" data-deck="A">
+        <div class="deck-header">
+          <div class="deck-id-block">
+            <span class="deck-pill deck-pill-a">DECK A</span>
+            <div class="track-titles">
+              <h2 id="A-title">Mattyeux — VHS</h2>
+              <span class="track-badge" id="A-key-badge">Ab maj / Fm · 104.0 BPM</span>
+            </div>
+          </div>
+          <div class="deck-load-actions">
+            <select id="A-preset" class="preset-select" title="Select processed variant or stem"></select>
+            <label class="btn btn-mini file-btn" title="Load local audio file (or drag & drop onto deck)">
+              Load…
+              <input id="A-file" type="file" accept="audio/*" hidden />
+            </label>
+            <button id="A-split-stems" class="btn btn-mini btn-stem" title="Separate Vocals & Instrumental via Demucs (takes ~30-60s)">
+              Stems
+            </button>
+          </div>
+        </div>
+
+        <!-- HiDPI Interactive Waveform -->
+        <div class="waveform-wrap" id="A-dropzone">
+          <canvas id="A-waveform" class="waveform-canvas"></canvas>
+          <div class="waveform-overlay">
+            <span class="time-readout" id="A-time">0:00.00 / 0:00.00</span>
+            <span class="loop-badge hidden" id="A-loop-badge">LOOP 4 BARS</span>
+            <span class="cue-readout" id="A-cue-readout">CUE 0:00.14</span>
+          </div>
+          <div class="drop-hint">Drop audio file to load Deck A</div>
+        </div>
+
+        <!-- Section Hot Cues -->
+        <div class="hotcues-row" id="A-hotcues"></div>
+
+        <!-- Transport & Alignment Row -->
+        <div class="panel-row transport-row">
+          <div class="btn-group">
+            <button id="A-play" class="btn btn-play-a" title="Play / Pause Deck A (Q)">▶ Play</button>
+            <button id="A-cue" class="btn btn-cue" title="Jump to Cue & Pause">Cue</button>
+            <button id="A-set-cue" class="btn btn-ghost" title="Set Yellow Cue at current playhead">Set Cue</button>
+          </div>
+
+          <div class="loop-group">
+            <button id="A-loop-toggle" class="btn btn-loop" title="Toggle beat-synced loop from current beat">↻ Loop</button>
+            <select id="A-loop-bars" class="mini-select" title="Loop length in bars">
+              <option value="2">2 Bars</option>
+              <option value="4" selected>4 Bars</option>
+              <option value="8">8 Bars</option>
+              <option value="16">16 Bars</option>
+            </select>
+          </div>
+
+          <div class="nudge-group">
+            <button id="A-nudge-neg" class="btn btn-mini" title="Nudge playhead -20ms">−20ms</button>
+            <span class="nudge-readout" id="A-nudge-val" title="Click to clear nudge counter">0ms</span>
+            <button id="A-nudge-pos" class="btn btn-mini" title="Nudge playhead +20ms">+20ms</button>
+          </div>
+        </div>
+
+        <!-- Mix Entry Delay + Tempo/Pitch + Backend Key-Shift -->
+        <div class="panel-grid-2">
+          <!-- Tempo & Pitch Card -->
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <span class="micro-label">TEMPO</span>
+              <span class="eff-readout" id="A-eff-bpm">104.50 BPM · +0.00st</span>
+            </div>
+            <div class="inline-row">
+              <label class="inline-field">
+                <span>Base</span>
+                <input id="A-base-bpm" type="number" step="0.1" min="60" max="180" value="104.5" class="num-input sm-input" />
+              </label>
+              <button id="A-tap-bpm" class="btn btn-mini" title="Tap repeatedly to measure BPM">Tap</button>
+              <button id="A-sync" class="btn btn-mini btn-accent" title="Sync Deck A to Master BPM">Sync</button>
+            </div>
+            <div class="slider-row">
+              <span class="s-lbl">Speed</span>
+              <input id="A-speed" type="range" min="0.72" max="1.15" step="0.001" value="1.000" data-default="1.000" />
+              <span class="s-val" id="A-speed-val">1.000×</span>
+            </div>
+            <div class="inline-row keyshift-row">
+              <span class="s-lbl">Key-Shift</span>
+              <input id="A-keyshift-st" type="number" step="1" min="-6" max="6" value="-2" class="num-input xs-input" title="Semitones from original key (-6 to +6)" />
+              <span class="unit">st</span>
+              <button id="A-apply-keyshift" class="btn btn-mini btn-rb" title="Render formant-preserved key shift via Rubberband R3">Apply R3</button>
+            </div>
+          </div>
+
+          <!-- Alignment / Mix Entry Delay Card -->
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <span class="micro-label">ENTRY DELAY</span>
+              <span class="eff-readout" id="A-delay-val">0.00s · 0.0b</span>
+            </div>
+            <div class="slider-row">
+              <input id="A-delay" type="range" min="0" max="30" step="0.05" value="0" data-default="0" />
+            </div>
+            <div class="inline-row delay-presets">
+              <button class="btn btn-xs delay-bar-btn" data-deck="A" data-bars="0">0 bars</button>
+              <button class="btn btn-xs delay-bar-btn" data-deck="A" data-bars="4">4 bars</button>
+              <button class="btn btn-xs delay-bar-btn" data-deck="A" data-bars="8">8 bars</button>
+              <button class="btn btn-xs delay-bar-btn" data-deck="A" data-bars="16">16 bars</button>
+            </div>
+            <div class="subpanel-hint">Delays Deck A start on <strong>Play Both</strong> &amp; <strong>Export WAV</strong></div>
+          </div>
+        </div>
+
+        <!-- Channel Strip: 3-Band Isolator EQ + Bipolar DJ Filter + Reverb + Gain/Pan/Meter -->
+        <div class="channel-strip">
+          <div class="strip-col eq-col">
+            <span class="micro-label">3-BAND ISOLATOR EQ</span>
+            <div class="eq-row">
+              <button id="A-kill-high" class="btn-kill" title="Kill High (4.5 kHz)">HI</button>
+              <input id="A-eq-high" type="range" min="-24" max="12" step="0.5" value="0" data-default="0" />
+              <span class="s-val" id="A-eq-high-val">0.0</span>
+            </div>
+            <div class="eq-row">
+              <button id="A-kill-mid" class="btn-kill" title="Kill Mid (1.1 kHz)">MID</button>
+              <input id="A-eq-mid" type="range" min="-24" max="12" step="0.5" value="0" data-default="0" />
+              <span class="s-val" id="A-eq-mid-val">0.0</span>
+            </div>
+            <div class="eq-row">
+              <button id="A-kill-low" class="btn-kill" title="Kill Low (250 Hz) [Key: 1]">LOW</button>
+              <input id="A-eq-low" type="range" min="-24" max="12" step="0.5" value="0" data-default="0" />
+              <span class="s-val" id="A-eq-low-val">0.0</span>
+            </div>
+          </div>
+
+          <div class="strip-col fx-col">
+            <span class="micro-label">DJ FILTER &amp; SPACE</span>
+            <div class="slider-row">
+              <span class="s-lbl">Filter</span>
+              <input id="A-filter" type="range" min="-100" max="100" step="1" value="0" data-default="0" class="bipolar-slider" />
+              <span class="s-val" id="A-filter-val">FLAT</span>
+            </div>
+            <div class="slider-row">
+              <span class="s-lbl">Res Q</span>
+              <input id="A-filter-q" type="range" min="0.7" max="10" step="0.1" value="2.2" data-default="2.2" />
+              <span class="s-val" id="A-filter-q-val">2.2</span>
+            </div>
+            <div class="slider-row">
+              <span class="s-lbl">Reverb</span>
+              <input id="A-reverb" type="range" min="0" max="100" step="1" value="0" data-default="0" />
+              <span class="s-val" id="A-reverb-val">0%</span>
+            </div>
+          </div>
+
+          <div class="strip-col out-col">
+            <span class="micro-label">OUTPUT &amp; METER</span>
+            <div class="slider-row">
+              <span class="s-lbl">Gain</span>
+              <input id="A-gain" type="range" min="-24" max="12" step="0.5" value="0" data-default="0" />
+              <span class="s-val" id="A-gain-val">0.0</span>
+            </div>
+            <div class="slider-row">
+              <span class="s-lbl">Pan</span>
+              <input id="A-pan" type="range" min="-1" max="1" step="0.02" value="0" data-default="0" />
+              <span class="s-val" id="A-pan-val">C</span>
+            </div>
+            <div class="mute-meter-row">
+              <button id="A-mute" class="btn btn-xs btn-mute" title="Mute Deck A">M</button>
+              <button id="A-solo" class="btn btn-xs btn-solo" title="Solo Deck A">S</button>
+              <canvas id="A-meter" class="peak-meter" width="110" height="16"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CENTER MASTER CONSOLE ==================== -->
+      <aside class="master-console">
+        <div class="master-card">
+          <div class="subpanel-head">
+            <span class="micro-label">STEREO SPECTRUM</span>
+            <span class="eff-readout" id="master-peak-db">−∞ dB</span>
+          </div>
+          <canvas id="master-spectrum" class="spectrum-canvas"></canvas>
+        </div>
+
+        <div class="master-card">
+          <div class="subpanel-head">
+            <span class="micro-label">MASTER BUS</span>
+            <button id="btn-limiter" class="btn btn-xs btn-limiter active" title="Toggle soft-clip master limiter (-1.0 dBTP)">
+              Soft Limiter: ON
+            </button>
+          </div>
+          <div class="slider-row">
+            <span class="s-lbl">Master</span>
+            <input id="master-vol" type="range" min="-24" max="6" step="0.5" value="0" data-default="0" />
+            <span class="s-val" id="master-vol-val">0.0 dB</span>
+          </div>
+          <canvas id="master-meter" class="peak-meter master-meter" width="260" height="18"></canvas>
+        </div>
+
+        <div class="master-card crossfader-card">
+          <div class="subpanel-head">
+            <span class="micro-label">CROSSFADER</span>
+            <select id="xfade-curve" class="mini-select" title="Crossfader volume law">
+              <option value="equal-power" selected>Equal-Power</option>
+              <option value="full-blend">Full Blend</option>
+              <option value="linear">Linear</option>
+            </select>
+          </div>
+
+          <div class="xfade-labels">
+            <span class="lbl-a">A · VHS</span>
+            <span id="xfade-readout">50 / 50</span>
+            <span class="lbl-b">B · MAI</span>
+          </div>
+
+          <input id="crossfader" type="range" min="0" max="1" step="0.005" value="0.5" data-default="0.5" class="xfade-slider" />
+
+          <div class="xfade-snaps">
+            <button id="btn-snap-a" class="btn btn-xs">A</button>
+            <button id="btn-snap-mid" class="btn btn-xs">50-50</button>
+            <button id="btn-snap-b" class="btn btn-xs">B</button>
+            <button id="btn-autofade" class="btn btn-xs btn-accent" title="Smoothly fade to opposite deck over 4s">Auto-Fade 4s</button>
+          </div>
+        </div>
+
+        <div class="master-card slowed-card">
+          <div class="subpanel-head">
+            <span class="micro-label">SLOWED + REVERB</span>
+            <span class="eff-readout" id="master-slowed-readout">1.000× · 0% rev</span>
+          </div>
+          <div class="slowed-presets">
+            <button type="button" class="btn btn-xs slowed-preset-btn active" data-speed="1.00" data-rev="0" data-decay="3.2">Normal</button>
+            <button type="button" class="btn btn-xs slowed-preset-btn" data-speed="0.90" data-rev="34" data-decay="3.4">Dreamy</button>
+            <button type="button" class="btn btn-xs slowed-preset-btn" data-speed="0.85" data-rev="48" data-decay="3.8">Slowed</button>
+            <button type="button" class="btn btn-xs slowed-preset-btn" data-speed="0.80" data-rev="64" data-decay="4.4">Deep</button>
+          </div>
+          <div class="slider-row">
+            <span class="s-lbl">Speed</span>
+            <input id="master-speed" type="range" min="0.72" max="1.10" step="0.005" value="1.000" data-default="1.000" />
+            <span class="s-val" id="master-speed-val">1.00×</span>
+          </div>
+          <div class="slider-row">
+            <span class="s-lbl">Reverb</span>
+            <input id="master-reverb" type="range" min="0" max="100" step="1" value="0" data-default="0" />
+            <span class="s-val" id="master-reverb-val">0%</span>
+          </div>
+          <div class="slider-row">
+            <span class="s-lbl">Decay</span>
+            <input id="master-reverb-decay" type="range" min="1.2" max="5.5" step="0.1" value="3.2" data-default="3.2" />
+            <span class="s-val" id="master-reverb-decay-val">3.2s</span>
+          </div>
+          <div class="slider-row">
+            <span class="s-lbl">Tone</span>
+            <input id="master-reverb-tone" type="range" min="0" max="100" step="1" value="45" data-default="45" title="Reverb tail tone: Warm/Dark (0%) to Airy/Bright (100%)" />
+            <span class="s-val" id="master-reverb-tone-val">Warm</span>
+          </div>
+        </div>
+
+        <div class="master-card quick-scenes">
+          <span class="micro-label">HARMONIC PAIR PRESETS</span>
+          <div class="scene-grid">
+            <button id="scene-gb" class="btn btn-xs btn-scene" title="VHS -2 st & Mai +1 st @ 104.5 BPM">Gb Maj Split ★</button>
+            <button id="scene-f" class="btn btn-xs btn-scene" title="VHS -3 st & Mai 0 st @ 104.5 BPM">F Maj (Orig Mai)</button>
+            <button id="scene-g" class="btn btn-xs btn-scene" title="VHS -1 st & Mai +2 st @ 104.5 BPM">G Maj Split</button>
+            <button id="scene-dj" class="btn btn-xs btn-scene" title="Cue VHS Outro Hook -> Mai Bell Intro with 4-bar blend">DJ Blend Cue</button>
+          </div>
+        </div>
+
+        <div class="master-card shortcuts-card">
+          <span class="micro-label">SHORTCUTS</span>
+          <div class="shortcut-list">
+            <span><kbd>Space</kbd> Play/Pause Both</span>
+            <span><kbd>Q</kbd>/<kbd>W</kbd> Play A / B</span>
+            <span><kbd>1</kbd>/<kbd>2</kbd> Kill Low A / B</span>
+            <span><kbd>←</kbd>/<kbd>→</kbd> Crossfader</span>
+            <span><kbd>Dbl-Click</kbd> Reset Slider</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ==================== DECK B ==================== -->
+      <section class="deck deck-b" id="deck-B" data-deck="B">
+        <div class="deck-header">
+          <div class="deck-id-block">
+            <span class="deck-pill deck-pill-b">DECK B</span>
+            <div class="track-titles">
+              <h2 id="B-title">VIDEOCLUB — Mai</h2>
+              <span class="track-badge" id="B-key-badge">F maj / Dm · 105.0 BPM</span>
+            </div>
+          </div>
+          <div class="deck-load-actions">
+            <select id="B-preset" class="preset-select" title="Select processed variant or stem"></select>
+            <label class="btn btn-mini file-btn" title="Load local audio file (or drag & drop onto deck)">
+              Load…
+              <input id="B-file" type="file" accept="audio/*" hidden />
+            </label>
+            <button id="B-split-stems" class="btn btn-mini btn-stem" title="Separate Vocals & Instrumental via Demucs (takes ~30-60s)">
+              Stems
+            </button>
+          </div>
+        </div>
+
+        <!-- HiDPI Interactive Waveform -->
+        <div class="waveform-wrap" id="B-dropzone">
+          <canvas id="B-waveform" class="waveform-canvas"></canvas>
+          <div class="waveform-overlay">
+            <span class="time-readout" id="B-time">0:00.00 / 0:00.00</span>
+            <span class="loop-badge hidden" id="B-loop-badge">LOOP 4 BARS</span>
+            <span class="cue-readout" id="B-cue-readout">CUE 0:09.38</span>
+          </div>
+          <div class="drop-hint">Drop audio file to load Deck B</div>
+        </div>
+
+        <!-- Section Hot Cues -->
+        <div class="hotcues-row" id="B-hotcues"></div>
+
+        <!-- Transport & Alignment Row -->
+        <div class="panel-row transport-row">
+          <div class="btn-group">
+            <button id="B-play" class="btn btn-play-b" title="Play / Pause Deck B (W)">▶ Play</button>
+            <button id="B-cue" class="btn btn-cue" title="Jump to Cue & Pause">Cue</button>
+            <button id="B-set-cue" class="btn btn-ghost" title="Set Yellow Cue at current playhead">Set Cue</button>
+          </div>
+
+          <div class="loop-group">
+            <button id="B-loop-toggle" class="btn btn-loop" title="Toggle beat-synced loop from current beat">↻ Loop</button>
+            <select id="B-loop-bars" class="mini-select" title="Loop length in bars">
+              <option value="2">2 Bars</option>
+              <option value="4" selected>4 Bars</option>
+              <option value="8">8 Bars</option>
+              <option value="16">16 Bars</option>
+            </select>
+          </div>
+
+          <div class="nudge-group">
+            <button id="B-nudge-neg" class="btn btn-mini" title="Nudge playhead -20ms">−20ms</button>
+            <span class="nudge-readout" id="B-nudge-val" title="Click to clear nudge counter">0ms</span>
+            <button id="B-nudge-pos" class="btn btn-mini" title="Nudge playhead +20ms">+20ms</button>
+          </div>
+        </div>
+
+        <!-- Mix Entry Delay + Tempo/Pitch + Backend Key-Shift -->
+        <div class="panel-grid-2">
+          <!-- Tempo & Pitch Card -->
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <span class="micro-label">TEMPO</span>
+              <span class="eff-readout" id="B-eff-bpm">104.50 BPM · +0.00st</span>
+            </div>
+            <div class="inline-row">
+              <label class="inline-field">
+                <span>Base</span>
+                <input id="B-base-bpm" type="number" step="0.1" min="60" max="180" value="104.5" class="num-input sm-input" />
+              </label>
+              <button id="B-tap-bpm" class="btn btn-mini" title="Tap repeatedly to measure BPM">Tap</button>
+              <button id="B-sync" class="btn btn-mini btn-accent" title="Sync Deck B to Master BPM">Sync</button>
+            </div>
+            <div class="slider-row">
+              <span class="s-lbl">Speed</span>
+              <input id="B-speed" type="range" min="0.72" max="1.15" step="0.001" value="1.000" data-default="1.000" />
+              <span class="s-val" id="B-speed-val">1.000×</span>
+            </div>
+            <div class="inline-row keyshift-row">
+              <span class="s-lbl">Key-Shift</span>
+              <input id="B-keyshift-st" type="number" step="1" min="-6" max="6" value="1" class="num-input xs-input" title="Semitones from original key (-6 to +6)" />
+              <span class="unit">st</span>
+              <button id="B-apply-keyshift" class="btn btn-mini btn-rb" title="Render formant-preserved key shift via Rubberband R3">Apply R3</button>
+            </div>
+          </div>
+
+          <!-- Alignment / Mix Entry Delay Card -->
+          <div class="subpanel">
+            <div class="subpanel-head">
+              <span class="micro-label">ENTRY DELAY</span>
+              <span class="eff-readout" id="B-delay-val">0.00s · 0.0b</span>
+            </div>
+            <div class="slider-row">
+              <input id="B-delay" type="range" min="0" max="30" step="0.05" value="0" data-default="0" />
+            </div>
+            <div class="inline-row delay-presets">
+              <button class="btn btn-xs delay-bar-btn" data-deck="B" data-bars="0">0 bars</button>
+              <button class="btn btn-xs delay-bar-btn" data-deck="B" data-bars="4">4 bars</button>
+              <button class="btn btn-xs delay-bar-btn" data-deck="B" data-bars="8">8 bars</button>
+              <button class="btn btn-xs delay-bar-btn" data-deck="B" data-bars="16">16 bars</button>
+            </div>
+            <div class="subpanel-hint">Delays Deck B start on <strong>Play Both</strong> &amp; <strong>Export WAV</strong></div>
+          </div>
+        </div>
+
+        <!-- Channel Strip -->
+        <div class="channel-strip">
+          <div class="strip-col eq-col">
+            <span class="micro-label">3-BAND ISOLATOR EQ</span>
+            <div class="eq-row">
+              <button id="B-kill-high" class="btn-kill" title="Kill High (4.5 kHz)">HI</button>
+              <input id="B-eq-high" type="range" min="-24" max="12" step="0.5" value="0" data-default="0" />
+              <span class="s-val" id="B-eq-high-val">0.0</span>
+            </div>
+            <div class="eq-row">
+              <button id="B-kill-mid" class="btn-kill" title="Kill Mid (1.1 kHz)">MID</button>
+              <input id="B-eq-mid" type="range" min="-24" max="12" step="0.5" value="0" data-default="0" />
+              <span class="s-val" id="B-eq-mid-val">0.0</span>
+            </div>
+            <div class="eq-row">
+              <button id="B-kill-low" class="btn-kill" title="Kill Low (250 Hz) [Key: 2]">LOW</button>
+              <input id="B-eq-low" type="range" min="-24" max="12" step="0.5" value="0" data-default="0" />
+              <span class="s-val" id="B-eq-low-val">0.0</span>
+            </div>
+          </div>
+
+          <div class="strip-col fx-col">
+            <span class="micro-label">DJ FILTER &amp; SPACE</span>
+            <div class="slider-row">
+              <span class="s-lbl">Filter</span>
+              <input id="B-filter" type="range" min="-100" max="100" step="1" value="0" data-default="0" class="bipolar-slider" />
+              <span class="s-val" id="B-filter-val">FLAT</span>
+            </div>
+            <div class="slider-row">
+              <span class="s-lbl">Res Q</span>
+              <input id="B-filter-q" type="range" min="0.7" max="10" step="0.1" value="2.2" data-default="2.2" />
+              <span class="s-val" id="B-filter-q-val">2.2</span>
+            </div>
+            <div class="slider-row">
+              <span class="s-lbl">Reverb</span>
+              <input id="B-reverb" type="range" min="0" max="100" step="1" value="0" data-default="0" />
+              <span class="s-val" id="B-reverb-val">0%</span>
+            </div>
+          </div>
+
+          <div class="strip-col out-col">
+            <span class="micro-label">OUTPUT &amp; METER</span>
+            <div class="slider-row">
+              <span class="s-lbl">Gain</span>
+              <input id="B-gain" type="range" min="-24" max="12" step="0.5" value="0" data-default="0" />
+              <span class="s-val" id="B-gain-val">0.0</span>
+            </div>
+            <div class="slider-row">
+              <span class="s-lbl">Pan</span>
+              <input id="B-pan" type="range" min="-1" max="1" step="0.02" value="0" data-default="0" />
+              <span class="s-val" id="B-pan-val">C</span>
+            </div>
+            <div class="mute-meter-row">
+              <button id="B-mute" class="btn btn-xs btn-mute" title="Mute Deck B">M</button>
+              <button id="B-solo" class="btn btn-xs btn-solo" title="Solo Deck B">S</button>
+              <canvas id="B-meter" class="peak-meter" width="110" height="16"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SHORT MIXES & CLIPS SHELF ==================== -->
+    <section class="clips-shelf" id="clips-shelf" aria-label="Short Mixes and Clips">
+      <div class="clips-header">
+        <div class="clips-title-block">
+          <span class="clips-badge">CLIPS</span>
+          <div class="clips-title-text">
+            <h2>Short Mixes &amp; Clips</h2>
+            <span class="clips-sub" id="clips-count-label">Saved transitions, breakdowns &amp; custom deck cuts</span>
+          </div>
+        </div>
+        <div class="clips-header-actions">
+          <button id="btn-toggle-clip-composer" class="btn btn-accent">
+            ＋ Save Current Setup as Clip
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Inline Clip Composer -->
+      <form id="clip-composer" class="clip-composer hidden" autocomplete="off">
+        <div class="composer-grid">
+          <label class="composer-field composer-title-field">
+            <span class="micro-label">CLIP TITLE</span>
+            <input id="clip-title-input" type="text" maxlength="120" required placeholder="e.g. Breakdown → Outro Hook × Chorus 3" class="text-input" />
+          </label>
+          <label class="composer-field composer-notes-field">
+            <span class="micro-label">NOTES (OPTIONAL)</span>
+            <input id="clip-subtitle-input" type="text" maxlength="300" placeholder="Auto-filled from current Deck A &amp; B cues if left blank" class="text-input" />
+          </label>
+          <label class="composer-field">
+            <span class="micro-label">START FROM</span>
+            <select id="clip-start-mode" class="mini-select composer-select">
+              <option value="cue" selected>Yellow Cues (recommended)</option>
+              <option value="position">Current Playheads</option>
+            </select>
+          </label>
+          <label class="composer-field">
+            <span class="micro-label">CLIP LENGTH / END</span>
+            <select id="clip-end-mode" class="mini-select composer-select">
+              <option value="mai-b92" selected>Trim Mai video drone (B92)</option>
+              <option value="natural">Natural track end</option>
+              <option value="custom">Custom length (sec)</option>
+            </select>
+          </label>
+          <label class="composer-field hidden" id="clip-custom-dur-wrap">
+            <span class="micro-label">DURATION (SEC)</span>
+            <input id="clip-custom-dur" type="number" min="5" max="300" step="1" value="60" class="num-input composer-num" />
+          </label>
+        </div>
+
+        <div class="composer-footer">
+          <label class="composer-check">
+            <input id="clip-render-audio" type="checkbox" checked />
+            <span>Render &amp; save lossless WAV + 320k MP3 to <code>vhs-x-mai/clips/</code></span>
+          </label>
+          <div class="composer-actions">
+            <span class="composer-status" id="clip-composer-status"></span>
+            <button type="button" id="btn-cancel-clip-composer" class="btn btn-ghost btn-mini">Cancel</button>
+            <button type="submit" id="btn-save-clip-submit" class="btn btn-primary btn-mini">Save Clip</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Saved Clip Cards -->
+      <div id="clips-grid" class="clips-grid">
+        <div class="clips-empty">Loading saved clips…</div>
+      </div>
+    </section>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="/static/mixer.js"></script>
+</body>
+</html>
